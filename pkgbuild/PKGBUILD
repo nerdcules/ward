@@ -1,4 +1,4 @@
-pkgname=ward
+pkgname=nerdcules-ward
 pkgver=0.1.0
 pkgrel=1
 pkgdesc='See which published CVEs affect this machine, and which of them matter here'
@@ -9,6 +9,9 @@ optdepends=('claude-code: triage by Claude (the claude command on the PATH)'
             'xdg-terminal-exec: run an update or mitigation from the window'
             'libnotify: desktop alerts without Omarchy')
 makedepends=('gcc' 'make')
+# The AUR has an unrelated package named ward (a Laravel scanner); yay took it
+# for an upgrade of this one. Both install /usr/bin/ward.
+conflicts=('ward')
 install=ward.install
 source=()
 sha256sums=()

@@ -32,6 +32,14 @@ PATH); without it, Ward still matches and reports, and says triage failed.
 Docker images need trivy (`sudo pacman -S trivy`), firmware needs fwupd;
 without them Ward says that part wasn't checked.
 
+The package is named `nerdcules-ward`; the command, window and launcher entry
+are `ward`. The AUR has an unrelated package named `ward` (a Laravel security
+scanner) that also installs `/usr/bin/ward`, and while this package was named
+`ward` too, yay replaced it with that one as an "upgrade". The two conflict:
+installing `nerdcules-ward` offers to remove the other. The tags up to
+`v0.1.0-rc.3` still build the package as `ward`, so `nerdcules-update` can't
+install those.
+
 ### Updating
 
 Ward is one of the apps `nerdcules-update` looks after
@@ -43,8 +51,8 @@ nerdcules-update rollback ward    # back to the version before
 ```
 
 Releases are git tags `vMAJOR.MINOR.PATCH`, pre-releases `vMAJOR.MINOR.PATCH-rc.N`.
-The first is a pre-release, `v0.1.0-rc.1`, which the default stable channel
-doesn't offer; to take it:
+There are only pre-releases so far (`v0.1.0-rc.1` to `rc.3`), which the default
+stable channel doesn't offer; to take the newest:
 
 ```bash
 nerdcules-update channel ward prerelease
