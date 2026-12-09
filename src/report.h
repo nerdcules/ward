@@ -32,5 +32,8 @@ Totals totals(const QJsonArray &findings);
 // The mitigation Claude suggested for a package at a version, if any, from
 // the triage cache (triage.json).
 QString mitigation(const QJsonObject &triageCache, const QString &package, const QString &version);
+// The shell command that carries it out, when Claude gave one; a mitigation
+// from before Ward asked for commands has none, and is advice only.
+QString mitigationCommand(const QJsonObject &triageCache, const QString &package, const QString &version);
 
 } // namespace Report

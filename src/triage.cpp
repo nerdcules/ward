@@ -23,11 +23,14 @@ QString systemPrompt() {
         "- why: one plain sentence naming the evidence that decided it.\n"
         "Arch packages often carry fixes as patches without changing the version; if the version "
         "string suggests a snapshot or patched build, say the match may be stale rather than yes.\n"
-        "Optionally, \"mitigation\": one step that reduces exposure until a fixed package arrives "
-        "(stopping an unused service, unloading an unused module), only when clearly safe; else \"\".\n"
+        "Optionally, \"mitigation\": one step, in plain words, that reduces exposure until a fixed "
+        "package arrives (stopping an unused service, unloading an unused module), only when clearly "
+        "safe; else \"\". With it, \"command\": the single shell command that does exactly that step, "
+        "to run in a terminal after the person agrees (sudo where needed); \"\" when the step isn't one "
+        "safe command, such as editing a file or checking something by hand.\n"
         "Answer with only this JSON object and nothing else:\n"
         "{\"verdicts\": [{\"cve\": \"CVE-...\", \"applies\": \"yes|no|unclear\", \"priority\": "
-        "\"now|soon|later\", \"why\": \"...\"}], \"mitigation\": \"\"}");
+        "\"now|soon|later\", \"why\": \"...\"}], \"mitigation\": \"\", \"command\": \"\"}");
 }
 
 QString question(const QList<Matcher::Finding> &findings, const QString &exposure) {
@@ -102,6 +105,10 @@ Answer parse(const QByteArray &claudeOutput) {
         a.verdicts.append(verdict);
     }
     a.mitigation = answer.value("mitigation").toString().left(300);
+    // A command only goes with a step it carries out, and only on one line.
+    const QString command = answer.value("command").toString().trimmed();
+    if (!a.mitigation.isEmpty() && !command.contains('\n') && command.size() <= 300)
+        a.command = command;
     return a;
 }
 

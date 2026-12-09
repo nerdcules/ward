@@ -2,13 +2,16 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// One package in the list: its name and version, how many CVEs match it, and
-// pills for what triage rated "now" or "soon".
+// One package in the list: its name and version, what can be done about it
+// (a marked, coloured line from FixInfo), how many CVEs match it, and pills
+// for what triage rated "now" or "soon".
 Rectangle {
     id: row
     property var entry
     property bool selected: false
     signal clicked()
+
+    FixInfo { id: fix; entry: row.entry }
 
     implicitHeight: 52
     radius: Math.min(4, theme.radius)
@@ -30,12 +33,14 @@ Rectangle {
             Label { Layout.fillWidth: true; text: row.entry.package; color: theme.text; font.pixelSize: 14; elide: Text.ElideRight }
             Label {
                 Layout.fillWidth: true
-                text: row.entry.layer === "project" ? qsTr("project · %1").arg(row.entry.location)
-                    : row.entry.layer === "docker" ? qsTr("Docker image")
-                    : row.entry.layer === "firmware" ? qsTr("firmware %1").arg(row.entry.version)
-                    : row.entry.updateTo !== "" ? qsTr("%1 · fix waiting: %2").arg(row.entry.version).arg(row.entry.updateTo)
-                    : row.entry.version
-                color: row.entry.updateTo !== "" ? theme.good : theme.muted
+                text: {
+                    var where = row.entry.layer === "project" ? qsTr("project · %1").arg(row.entry.location)
+                              : row.entry.layer === "docker" ? qsTr("Docker image")
+                              : row.entry.layer === "firmware" ? qsTr("firmware %1").arg(row.entry.version)
+                              : row.entry.version
+                    return fix.mark + " " + where + " · " + fix.brief
+                }
+                color: fix.state === "update" || fix.state === "workaround" ? fix.color : theme.muted
                 font.pixelSize: 12
                 elide: row.entry.layer === "project" ? Text.ElideMiddle : Text.ElideRight
             }

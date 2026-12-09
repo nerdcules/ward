@@ -34,6 +34,23 @@ ApplicationWindow {
         list.currentIndex = Math.max(0, Math.min(count - 1, list.currentIndex + delta))
         list.positionViewAtIndex(list.currentIndex, ListView.Contain)
     }
+    FixInfo { id: currentFix; entry: win.current ? win.detail : ({}) }
+    // U and M say why when they have nothing to run, instead of doing nothing.
+    property string keyHint: ""
+    onCurrentChanged: keyHint = ""
+    Timer { id: hintTimer; interval: 8000; onTriggered: win.keyHint = "" }
+    function explain(text) { keyHint = text; hintTimer.restart() }
+    function runUpdate() {
+        if (!current) return
+        var c = backend.updateCommand(current.group)
+        if (c !== "") ask(c); else explain(qsTr("U: nothing to install for %1. %2").arg(detail.package).arg(currentFix.updateReason))
+    }
+    function runMitigation() {
+        if (!current) return
+        var c = backend.mitigationCommand(current.group)
+        if (c !== "") ask(c); else explain(qsTr("M: nothing to run for %1. %2").arg(detail.package).arg(currentFix.mitigationReason))
+    }
+
     function closeOverlays() { aboutVisible = false; helpVisible = false; confirmCommand = "" }
     function ask(command) { if (command !== "") confirmCommand = command }
 
@@ -48,8 +65,8 @@ ApplicationWindow {
     Shortcut { sequence: "N"; context: Qt.ApplicationShortcut; enabled: !win.overlayOpen; onActivated: win.move(cveList, win.cves.length, 1) }
     Shortcut { sequence: "P"; context: Qt.ApplicationShortcut; enabled: !win.overlayOpen; onActivated: win.move(cveList, win.cves.length, -1) }
     Shortcut { sequence: "O"; context: Qt.ApplicationShortcut; enabled: !win.overlayOpen && win.currentCve !== null; onActivated: backend.openCve(win.currentCve.cve) }
-    Shortcut { sequence: "U"; context: Qt.ApplicationShortcut; enabled: !win.overlayOpen && win.current !== null; onActivated: win.ask(backend.updateCommand(win.current.group)) }
-    Shortcut { sequence: "M"; context: Qt.ApplicationShortcut; enabled: !win.overlayOpen && win.current !== null; onActivated: win.ask(backend.mitigationCommand(win.current.group)) }
+    Shortcut { sequence: "U"; context: Qt.ApplicationShortcut; enabled: !win.overlayOpen && win.current !== null; onActivated: win.runUpdate() }
+    Shortcut { sequence: "M"; context: Qt.ApplicationShortcut; enabled: !win.overlayOpen && win.current !== null; onActivated: win.runMitigation() }
     Shortcut { sequence: "F"; context: Qt.ApplicationShortcut; enabled: !win.overlayOpen; onActivated: { backend.attentionOnly = !backend.attentionOnly; packages.currentIndex = 0 } }
     Shortcut { sequence: "T"; context: Qt.ApplicationShortcut; enabled: !win.overlayOpen; onActivated: backend.setScheduled(!backend.scheduled) }
 
@@ -89,6 +106,17 @@ ApplicationWindow {
                     text: qsTr("%n need you now", "", win.summary.now)
                     color: theme.bad
                     foreground: "black"
+                }
+                // Whether anything here can be installed or run now, so an
+                // empty-handed U or M isn't the first a person learns of it.
+                StatusPill {
+                    visible: win.summary.checked
+                    text: win.summary.ready > 0 ? qsTr("%n update(s) ready (U)", "", win.summary.ready)
+                        : win.summary.workarounds > 0 ? qsTr("%n workaround(s) ready (M)", "", win.summary.workarounds)
+                        : win.summary.byHand > 0 ? qsTr("Nothing to install · %n workaround(s) to do by hand", "", win.summary.byHand)
+                        : qsTr("Nothing to install yet")
+                    color: win.summary.ready > 0 ? theme.good : win.summary.workarounds > 0 ? theme.accent : theme.panelBorder
+                    foreground: win.summary.ready > 0 || win.summary.workarounds > 0 ? "black" : theme.muted
                 }
                 StatusPill {
                     text: backend.scheduled ? qsTr("Daily check on") : backend.schedulable ? qsTr("Daily check off") : qsTr("Timer not installed")
@@ -239,30 +267,44 @@ ApplicationWindow {
                             maximumLineCount: 3
                             elide: Text.ElideRight
                         }
-                        Label {
+                        // What can be done: both actions always shown, dimmed
+                        // with the reason when there's nothing to run.
+                        ActionCard {
                             Layout.fillWidth: true
-                            text: win.detail.layer === "project"
-                                  ? qsTr("Fix it in the project: update each dependency below to the version its CVE names.")
-                                  : win.detail.layer === "docker"
-                                  ? qsTr("Fix it in the image: rebuild it, or pull a newer one, so its packages reach the fixed versions below.")
-                                  : (win.detail.updateTo || "") !== "" && win.detail.layer === "firmware"
-                                  ? qsTr("A fixing firmware release is available (%1). Press U to install it with fwupdmgr.").arg(win.detail.updateTo)
-                                  : (win.detail.updateTo || "") !== ""
-                                  ? qsTr("A fixing update is waiting in the repos (%1). Press U to install it.").arg(win.detail.updateTo)
-                                  : (win.detail.fixAll || "") !== ""
-                                    ? qsTr("No fixed package in the repos yet. Fixed upstream in %1.").arg(win.detail.fixAll)
-                                    : qsTr("No fixed package in the repos yet, and no fixed version named upstream.")
-                            color: (win.detail.updateTo || "") !== "" ? theme.good : theme.text
-                            font.pixelSize: 13
-                            wrapMode: Text.Wrap
+                            key: "U"
+                            available: currentFix.canUpdate
+                            tone: theme.good
+                            title: {
+                                translator.language
+                                return !currentFix.canUpdate ? qsTr("No update to install")
+                                     : win.detail.layer === "firmware" ? qsTr("Install firmware %1").arg(currentFix.updateTo)
+                                     : win.detail.kernel ? qsTr("Install %1, then restart").arg(currentFix.updateTo)
+                                     : qsTr("Install %1").arg(currentFix.updateTo)
+                            }
+                            detail: {
+                                translator.language
+                                return !currentFix.canUpdate ? currentFix.updateReason
+                                     : win.detail.layer === "firmware" ? qsTr("Runs fwupdmgr update in a terminal, after asking.")
+                                     : qsTr("Runs the system update in a terminal, after asking. It's already in the repos.")
+                            }
+                            onActivated: win.runUpdate()
                         }
-                        Label {
+                        ActionCard {
                             Layout.fillWidth: true
-                            visible: (win.detail.mitigation || "") !== ""
-                            text: qsTr("Claude suggests until then: %1 (M runs it after asking)").arg(win.detail.mitigation || "")
-                            color: theme.text
-                            font.pixelSize: 13
-                            wrapMode: Text.Wrap
+                            key: "M"
+                            available: currentFix.canMitigate
+                            // Advice to follow by hand is still worth showing.
+                            highlighted: currentFix.hasWorkaround
+                            tone: theme.accent
+                            title: {
+                                translator.language
+                                return currentFix.canMitigate ? qsTr("Run Claude's workaround until a fix arrives")
+                                     : currentFix.hasWorkaround ? qsTr("Claude's workaround, to do by hand until a fix arrives")
+                                     : qsTr("No workaround")
+                            }
+                            detail: currentFix.hasWorkaround ? currentFix.mitigation : currentFix.mitigationReason
+                            command: currentFix.mitigationCommand
+                            onActivated: win.runMitigation()
                         }
 
                         ListView {
@@ -290,14 +332,23 @@ ApplicationWindow {
             Label {
                 Layout.fillWidth: true
                 visible: text.length > 0
-                text: backend.error.length > 0 ? backend.error : backend.notice
-                color: backend.error.length > 0 ? theme.bad : theme.text
+                text: backend.error.length > 0 ? backend.error : win.keyHint !== "" ? win.keyHint : backend.notice
+                color: backend.error.length > 0 ? theme.bad : win.keyHint !== "" ? theme.warn : theme.text
                 font.pixelSize: 13
                 elide: Text.ElideRight
             }
+            // The keys; U and M are dimmed when they have nothing to run
+            // for the selected package.
             Label {
                 Layout.fillWidth: true
-                text: qsTr("Space check · J/K packages · N/P CVEs · O open CVE · U update · M mitigation · F filter · T daily check · ? keys · Q quit")
+                textFormat: Text.StyledText
+                text: {
+                    translator.language
+                    var off = function(t, on) { return on ? t : "<font color=\"#55555e\">" + t + "</font>" }
+                    return [qsTr("Space check"), qsTr("J/K packages"), qsTr("N/P CVEs"), qsTr("O open CVE"),
+                            off(qsTr("U update"), currentFix.canUpdate), off(qsTr("M workaround"), currentFix.canMitigate),
+                            qsTr("F filter"), qsTr("T daily check"), qsTr("? keys"), qsTr("Q quit")].join(" · ")
+                }
                 color: theme.muted
                 font.pixelSize: 12
                 elide: Text.ElideRight

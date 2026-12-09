@@ -68,12 +68,20 @@ nerdcules-update apply ward
 | N / P | Move between the selected package's CVEs |
 | O | Open the selected CVE on cve.org |
 | U | Install the waiting update in a terminal (asks first) |
-| M | Run Claude's suggested mitigation in a terminal (asks first) |
+| M | Run Claude's workaround in a terminal, when it is one command (asks first) |
 | F | Show every package with a match, or only those that need a look |
 | T | Turn the daily check on or off |
 | ? | Show every shortcut |
 | Ctrl + I | About Ward |
 | Q | Quit |
+
+Each package says what can be done about it, with a mark and a colour: ●
+an update is waiting in the repos (U installs it), ◆ Claude suggested a
+workaround (M runs it when it is one command; otherwise it is a step to do by
+hand), ◐ it is fixed upstream but not in the repos yet, ▲ a project or image
+to fix yourself, ○ no fix yet. The selected package shows U and M as cards
+that say why when there is nothing to run, the footer dims them, and the
+header says whether anything can be installed at all.
 
 The window doesn't check by itself when it opens, because a check can call
 Claude; press Space.

@@ -24,7 +24,8 @@ struct Verdict {
 
 struct Answer {
     QList<Verdict> verdicts;
-    QString mitigation; // optional, one command or step
+    QString mitigation; // optional, one step in plain words
+    QString command;    // optional, the shell command that does that step
     QString error;
     double costUsd = -1, seconds = 0;
 };

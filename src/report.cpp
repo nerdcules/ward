@@ -90,4 +90,8 @@ QString mitigation(const QJsonObject &cache, const QString &package, const QStri
     return cache.value("mitigation@" + package + "@" + version).toString();
 }
 
+QString mitigationCommand(const QJsonObject &cache, const QString &package, const QString &version) {
+    return cache.value("mitigationCommand@" + package + "@" + version).toString();
+}
+
 } // namespace Report
