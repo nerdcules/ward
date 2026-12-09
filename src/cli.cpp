@@ -258,7 +258,13 @@ int fix(const QString &name, QTextStream &out, QTextStream &err) {
         const QString m = Report::mitigation(QJsonDocument::fromJson(Feeds::read(Paths::state() + "/triage.json")).object(),
                                              s.group, s.version);
         if (!m.isEmpty())
-            out << "Claude's suggested mitigation until then (check it before running it):\n  " << m << "\n";
+        {
+            out << "Claude's suggested mitigation until then:\n  " << m << "\n";
+            const QString c = Report::mitigationCommand(
+                QJsonDocument::fromJson(Feeds::read(Paths::state() + "/triage.json")).object(), s.group, s.version);
+            if (!c.isEmpty())
+                out << "The command for it (check it before running it):\n  " << c << "\n";
+        }
         return 0;
     }
     err << name << " has no findings in the last check.\n";

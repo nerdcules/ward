@@ -34,5 +34,17 @@
   "%n devices": {
     "one": "%n device",
     "other": "%n devices"
+  },
+  "%n update(s) ready (U)": {
+    "one": "%n update ready (U)",
+    "other": "%n updates ready (U)"
+  },
+  "%n workaround(s) ready (M)": {
+    "one": "%n workaround ready (M)",
+    "other": "%n workarounds ready (M)"
+  },
+  "Nothing to install · %n workaround(s) to do by hand": {
+    "one": "Nothing to install · %n workaround to do by hand",
+    "other": "Nothing to install · %n workarounds to do by hand"
   }
 }

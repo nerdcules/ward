@@ -246,6 +246,8 @@ TriageRun triage(QList<Matcher::Finding> &findings, const QJsonObject &exposure,
             }
             if (!answer.mitigation.isEmpty())
                 cache.insert("mitigation@" + package + "@" + batch.first().version, answer.mitigation);
+            if (!answer.command.isEmpty())
+                cache.insert("mitigationCommand@" + package + "@" + batch.first().version, answer.command);
             writeCache(cachePath, cache);
         }
     }

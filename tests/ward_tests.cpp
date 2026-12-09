@@ -256,6 +256,17 @@ private slots:
         QVERIFY(!Triage::parse("{\"is_error\":true,\"result\":\"Credit balance is too low\"}").error.isEmpty());
         QVERIFY(!Triage::parse("{\"result\":\"I think it applies.\"}").error.isEmpty());
         QVERIFY(!Triage::parse("not json").error.isEmpty());
+        // A command comes with the step it carries out, on one line.
+        auto answer = [](const QString &obj) {
+            return QJsonDocument(QJsonObject{{"type", "result"}, {"result", obj}}).toJson();
+        };
+        const Triage::Answer m = Triage::parse(answer(
+            R"({"verdicts":[],"mitigation":"Stop cups.","command":"sudo systemctl disable --now cups.socket"})"));
+        QCOMPARE(m.mitigation, QString("Stop cups."));
+        QCOMPARE(m.command, QString("sudo systemctl disable --now cups.socket"));
+        QVERIFY(Triage::parse(answer(R"({"verdicts":[],"mitigation":"","command":"rm -rf /tmp/x"})")).command.isEmpty());
+        QVERIFY(Triage::parse(answer(R"({"verdicts":[],"mitigation":"Two steps.","command":"a
+b"})")).command.isEmpty());
     }
 
     void kernelCodeLocations() {
@@ -461,7 +472,9 @@ private slots:
             f.write(QJsonDocument(sampleState()).toJson());
             QFile c(dir.filePath("triage.json"));
             QVERIFY(c.open(QIODevice::WriteOnly));
-            c.write(R"({"mitigation@openssh@1.0-1": "sudo systemctl disable --now sshd"})");
+            c.write(R"({"mitigation@openssh@1.0-1": "Stop sshd, which nothing here needs.",
+                        "mitigationCommand@openssh@1.0-1": "sudo systemctl disable --now sshd",
+                        "mitigation@ffmpeg@1.0-1": "Restrict it by hand."})");
         }
         Backend backend(dir.path(), "/bin/false");
         // Needs a look: openssh (now) and ffmpeg (untriaged), not gpm.
@@ -472,7 +485,11 @@ private slots:
         QVERIFY(backend.summary().value("kernelNote").toString().contains("7.2"));
         const QVariantMap d = backend.detail("openssh");
         QCOMPARE(d.value("exposure").toString(), QString("running: ssh"));
-        QCOMPARE(d.value("mitigation").toString(), QString("sudo systemctl disable --now sshd"));
+        QCOMPARE(d.value("mitigation").toString(), QString("Stop sshd, which nothing here needs."));
+        QCOMPARE(backend.mitigationCommand("openssh"), QString("sudo systemctl disable --now sshd"));
+        // Advice with no command is shown, never run as one.
+        QCOMPARE(backend.detail("ffmpeg").value("mitigation").toString(), QString("Restrict it by hand."));
+        QVERIFY(backend.mitigationCommand("ffmpeg").isEmpty());
         QVERIFY(!backend.updateCommand("openssh").isEmpty());
         QVERIFY(backend.updateCommand("gpm").isEmpty()); // nothing waiting in the repos
         const QVariantList cves = backend.findings("openssh");

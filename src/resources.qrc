@@ -4,6 +4,8 @@
         <file alias="PackageRow.qml">PackageRow.qml</file>
         <file alias="FindingRow.qml">FindingRow.qml</file>
         <file alias="StatusPill.qml">StatusPill.qml</file>
+        <file alias="FixInfo.qml">FixInfo.qml</file>
+        <file alias="ActionCard.qml">ActionCard.qml</file>
         <file alias="ConfirmOverlay.qml">ConfirmOverlay.qml</file>
         <file alias="HelpOverlay.qml">HelpOverlay.qml</file>
         <file alias="AboutOverlay.qml">AboutOverlay.qml</file>

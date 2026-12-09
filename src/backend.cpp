@@ -109,7 +109,9 @@ QVariantList Backend::packages() const {
                                {"package", s.package}, {"version", s.version}, {"count", s.count},
                                {"now", s.now},         {"soon", s.soon},       {"open", s.open},
                                {"kev", s.kev},         {"updateTo", s.updateTo}, {"fixAll", s.fixAll},
-                               {"kernel", s.kernel},   {"rank", s.rank()}});
+                               {"kernel", s.kernel},   {"rank", s.rank()},
+                               {"mitigation", Report::mitigation(m_triageCache, s.group, s.version)},
+                               {"mitigationCommand", Report::mitigationCommand(m_triageCache, s.group, s.version)}});
     }
     return out;
 }
@@ -123,6 +125,17 @@ QVariantMap Backend::summary() const {
         if (k.value("eol").toBool())
             kernelNote = tr("The kernel's %1 branch no longer gets fixes from kernel.org; the current stable is %2.")
                              .arg(k.value("branch").toString(), k.value("stable").toString());
+    }
+    // What the window can act on: packages with a fixing update in the repos
+    // (U) and ones Claude suggested a workaround for (M, or by hand).
+    int ready = 0, workarounds = 0, byHand = 0;
+    for (const Report::PackageSummary &s : Report::byPackage(findings)) {
+        if (!s.updateTo.isEmpty() && (s.layer == "system" || s.layer == "firmware"))
+            ++ready;
+        else if (!Report::mitigationCommand(m_triageCache, s.group, s.version).isEmpty())
+            ++workarounds;
+        else if (!Report::mitigation(m_triageCache, s.group, s.version).isEmpty())
+            ++byHand;
     }
     const QJsonObject run = m_state.value("triage").toObject();
     return {{"checked", !m_state.isEmpty()},
@@ -141,6 +154,9 @@ QVariantMap Backend::summary() const {
             {"byClaude", t.byClaude},
             {"byWard", t.byWard},
             {"kernelNote", kernelNote},
+            {"ready", ready},
+            {"workarounds", workarounds},
+            {"byHand", byHand},
             {"triageCalls", run.value("calls").toInt()},
             {"triageCost", run.value("costUsd").toDouble()}};
 }
@@ -190,6 +206,7 @@ QVariantMap Backend::detail(const QString &group) const {
                {"version", s.version}, {"updateTo", s.updateTo}, {"fixAll", s.fixAll},
                {"kernel", s.kernel},   {"count", s.count},
                {"mitigation", Report::mitigation(m_triageCache, s.group, s.version)},
+               {"mitigationCommand", Report::mitigationCommand(m_triageCache, s.group, s.version)},
                {"exposure", m_state.value("exposure").toObject().value(group).toObject().value("summary").toString()}};
     }
     return out;
@@ -217,7 +234,8 @@ QString Backend::updateCommand(const QString &group) const {
 }
 
 QString Backend::mitigationCommand(const QString &group) const {
-    return detail(group).value("mitigation").toString();
+    // Only a command Claude gave as one; the advice itself is words to read.
+    return detail(group).value("mitigationCommand").toString();
 }
 
 bool Backend::runInTerminal(const QString &command) {
